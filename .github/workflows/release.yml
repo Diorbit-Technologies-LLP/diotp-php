@@ -1,0 +1,60 @@
+name: Release
+
+# Runs on a version tag such as v1.0.0.
+#
+# Packagist: there is no publish step and no Packagist token. Packagist reads the tags from this
+# GitHub repository through its GitHub webhook (set up once when the package is submitted at
+# https://packagist.org/packages/submit, or with the Packagist GitHub app). Pushing the tag is what
+# publishes the version; this workflow only checks it and creates the GitHub Release.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.1', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Check the tag matches Client::VERSION
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(php -r 'require "src/Client.php"; echo Diorbit\DiOTP\Client::VERSION;')"
+          if [ "$tag" != "$version" ]; then
+            echo "Tag v$tag does not match Client::VERSION $version" >&2
+            exit 1
+          fi
+
+      - run: composer update --no-interaction --no-progress --prefer-dist
+      - run: composer lint
+      - run: composer stan
+      - run: composer test:coverage
+
+  release:
+    name: GitHub Release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true

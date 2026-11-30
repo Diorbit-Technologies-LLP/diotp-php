@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<ruleset name="diotp-php">
+    <description>PSR-12 for the DiOTP PHP SDK.</description>
+    <file>src</file>
+    <file>tests</file>
+    <file>tools</file>
+    <arg name="colors"/>
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+    <rule ref="PSR12"/>
+</ruleset>
